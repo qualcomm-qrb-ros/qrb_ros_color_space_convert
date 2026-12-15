@@ -3,26 +3,56 @@
 
 #include "qrb_ros_colorspace_convert/colorspace_convert.hpp"
 
-#include <sys/mman.h>
-
-#include <fstream>
+#include <unistd.h>
 
 using namespace qrb_ros::transport::image_utils;
 constexpr char input_topic_name[] = "image_raw";
 constexpr char output_topic_name[] = "image";
 const int calculate_time = 5;
+// Depth of the input subscription and output publisher queues.
+constexpr size_t kQueueDepth = 10;
+// Free output buffers kept by the pool: enough for a full publisher queue plus the frame being
+// converted and the one a subscriber is processing. With fewer, a slow subscriber makes the pool
+// allocate new dmabufs and close returned ones: new buffers whose EGLImages the converter has to
+// import and later destroy while streaming, which triggers the Adreno driver's double munmap
+// (see gl_mutex() in the library).
+constexpr size_t kOutputPoolKeep = kQueueDepth + 2;
 
 namespace qrb_ros::colorspace_convert
 {
+std::shared_ptr<lib_mem_dmabuf::DmaBuffer> ColorspaceConvertNode::acquire_output_buffer(size_t size)
+{
+  int fd = out_pool_->acquire(size);
+  if (fd < 0) {
+    return nullptr;
+  }
+  auto buf = std::make_shared<lib_mem_dmabuf::DmaBuffer>(fd, size);
+  buf->set_auto_release(false);  // the pool owns the fd
+  // weak_ptr: a message may outlive the node (and its pool); then the fd is simply closed.
+  std::weak_ptr<qrb::colorspace_convert_lib::DmaFdPool> weak_pool = out_pool_;
+  buf->set_destroy_callback([weak_pool, fd, size](lib_mem_dmabuf::DmaBuffer * b) {
+    b->unmap();  // a subscriber may have mapped it
+    if (auto pool = weak_pool.lock()) {
+      pool->give_back(fd, size);
+    } else {
+      close(fd);
+    }
+  });
+  return buf;
+}
+
 ColorspaceConvertNode::ColorspaceConvertNode(const rclcpp::NodeOptions & options)
   : rclcpp::Node("colorspace_convert_node", options)
+  , accelerator_()
   , frame_cnt_(0)
   , total_latency_(0)
   , convert_latency_(0)
   , test_flag_(false)
-  , accelerator_()
 {
   // set parameter
+  out_pool_ = std::make_shared<qrb::colorspace_convert_lib::DmaFdPool>(
+      "/dev/dma_heap/system", kOutputPoolKeep);
+
   this->declare_parameter<std::string>("conversion_type", "nv12_to_rgb8");
   conversion_type_ = this->get_parameter("conversion_type").as_string();
   latency_fps_test_ = this->declare_parameter("latency_fps_test", false);
@@ -36,22 +66,24 @@ ColorspaceConvertNode::ColorspaceConvertNode(const rclcpp::NodeOptions & options
   // create subscriber()
   if (conversion_type_ == "rgb8_to_nv12") {
     RCLCPP_DEBUG(this->get_logger(), "colorspace convert type: rgb8_to_nv12");
-    handle_sub_ = this->create_subscription<qrb_ros::transport::type::Image>(input_topic_name, 10,
-        std::bind(&ColorspaceConvertNode::rgb8_to_nv12_callback, this, std::placeholders::_1),
-        sub_options);
+    handle_sub_ =
+        this->create_subscription<qrb_ros::transport::type::Image>(input_topic_name, kQueueDepth,
+            std::bind(&ColorspaceConvertNode::rgb8_to_nv12_callback, this, std::placeholders::_1),
+            sub_options);
   } else if (conversion_type_ == "nv12_to_rgb8") {
     RCLCPP_DEBUG(this->get_logger(), "colorspace convert type: nv12_to_rgb8");
-    handle_sub_ = this->create_subscription<qrb_ros::transport::type::Image>(input_topic_name, 10,
-        std::bind(&ColorspaceConvertNode::nv12_to_rgb8_callback, this, std::placeholders::_1),
-        sub_options);
+    handle_sub_ =
+        this->create_subscription<qrb_ros::transport::type::Image>(input_topic_name, kQueueDepth,
+            std::bind(&ColorspaceConvertNode::nv12_to_rgb8_callback, this, std::placeholders::_1),
+            sub_options);
   } else {
     RCLCPP_ERROR(this->get_logger(), "Invalid conversion type: %s", conversion_type_.c_str());
     throw std::runtime_error("Invalid conversion type!");
   }
 
   // create publisher()
-  handle_pub_ =
-      this->create_publisher<qrb_ros::transport::type::Image>(output_topic_name, 10, pub_options);
+  handle_pub_ = this->create_publisher<qrb_ros::transport::type::Image>(
+      output_topic_name, kQueueDepth, pub_options);
 }
 
 bool ColorspaceConvertNode::convert_core(const qrb_ros::transport::type::Image & handler,
@@ -75,6 +107,11 @@ bool ColorspaceConvertNode::convert_core(const qrb_ros::transport::type::Image &
     return false;
   }
 
+  if (handler.dmabuf == nullptr) {
+    RCLCPP_ERROR(this->get_logger(), "input image has no dmabuf");
+    return false;
+  }
+
   // core part
   bool success = false;
   auto out_msg = std::make_unique<qrb_ros::transport::type::Image>();
@@ -84,7 +121,11 @@ bool ColorspaceConvertNode::convert_core(const qrb_ros::transport::type::Image &
   else
     img_size = get_image_align_size(handler.width, handler.height, "nv12");
 
-  auto dmabuf = lib_mem_dmabuf::DmaBuffer::alloc(img_size, "/dev/dma_heap/system");
+  auto dmabuf = acquire_output_buffer(img_size);
+  if (dmabuf == nullptr) {
+    RCLCPP_ERROR(this->get_logger(), "alloc output dmabuf failed, size: %d", img_size);
+    return false;
+  }
 
   out_msg->dmabuf = std::move(dmabuf);
   out_msg->header = handler.header;

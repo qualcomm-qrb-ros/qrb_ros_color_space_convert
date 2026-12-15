@@ -7,8 +7,6 @@
 #include <chrono>
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
-#include <sensor_msgs/msg/camera_info.hpp>
-#include <sensor_msgs/msg/image.hpp>
 
 #include "qrb_colorspace_convert_lib/colorspace_convert.hpp"
 #include "qrb_ros_transport_image_type/image.hpp"
@@ -23,6 +21,11 @@ public:
 
 private:
   qrb::colorspace_convert_lib::ConvertAccelerator accelerator_;
+  // Output buffers come from the library's pool so the GL image cache keeps hitting.
+  std::shared_ptr<qrb::colorspace_convert_lib::DmaFdPool> out_pool_;
+  /// Wrap a pooled fd in a DmaBuffer; the fd goes back to the pool when the last holder of the
+  /// published message drops it. Assumes holders never call DmaBuffer::release() themselves.
+  std::shared_ptr<lib_mem_dmabuf::DmaBuffer> acquire_output_buffer(size_t size);
   std::shared_ptr<rclcpp::Subscription<qrb_ros::transport::type::Image>> handle_sub_;
   std::shared_ptr<rclcpp::Publisher<qrb_ros::transport::type::Image>> handle_pub_;
   std::string conversion_type_;
