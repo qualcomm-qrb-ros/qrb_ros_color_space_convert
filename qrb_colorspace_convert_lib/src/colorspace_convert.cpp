@@ -9,6 +9,47 @@
 namespace qrb::colorspace_convert_lib
 {
 
+#ifndef USE_OPENCV_BACKEND
+// eglCreateImageKHR, eglDestroyImageKHR and glEGLImageTargetTexture2DOES are extension entry
+// points, not core ones. The glvnd libEGL / libGLESv2 dispatch libraries do not export them, so
+// linking them directly makes dlopen() of this library fail with "undefined symbol". Resolve them
+// at runtime through eglGetProcAddress instead.
+static EGLImageKHR create_image_khr(
+    EGLDisplay dpy, EGLContext ctx, EGLenum target, EGLClientBuffer buffer, const EGLint * attribs)
+{
+  static const PFNEGLCREATEIMAGEKHRPROC fn =
+      reinterpret_cast<PFNEGLCREATEIMAGEKHRPROC>(eglGetProcAddress("eglCreateImageKHR"));
+  if (fn == nullptr) {
+    std::cerr << "eglCreateImageKHR is not available" << std::endl;
+    return EGL_NO_IMAGE_KHR;
+  }
+  return fn(dpy, ctx, target, buffer, attribs);
+}
+
+static void destroy_image_khr(EGLDisplay dpy, EGLImageKHR image)
+{
+  static const PFNEGLDESTROYIMAGEKHRPROC fn =
+      reinterpret_cast<PFNEGLDESTROYIMAGEKHRPROC>(eglGetProcAddress("eglDestroyImageKHR"));
+  if (fn == nullptr) {
+    std::cerr << "eglDestroyImageKHR is not available" << std::endl;
+    return;
+  }
+  fn(dpy, image);
+}
+
+static void image_target_texture_2d_oes(GLenum target, GLeglImageOES image)
+{
+  static const PFNGLEGLIMAGETARGETTEXTURE2DOESPROC fn =
+      reinterpret_cast<PFNGLEGLIMAGETARGETTEXTURE2DOESPROC>(
+          eglGetProcAddress("glEGLImageTargetTexture2DOES"));
+  if (fn == nullptr) {
+    std::cerr << "glEGLImageTargetTexture2DOES is not available" << std::endl;
+    return;
+  }
+  fn(target, image);
+}
+#endif
+
 ConvertAccelerator::~ConvertAccelerator()
 {
 #ifndef USE_OPENCV_BACKEND
@@ -197,9 +238,9 @@ bool ConvertAccelerator::nv12_to_rgb8_opengles(int in_fd, int out_fd, int width,
     EGL_NONE
   };
   // clang-format on
-  auto src_img = eglCreateImageKHR(display_, context_, EGL_LINUX_DMA_BUF_EXT, NULL, in_attribs);
+  auto src_img = create_image_khr(display_, context_, EGL_LINUX_DMA_BUF_EXT, NULL, in_attribs);
   GL(glBindTexture(GL_TEXTURE_EXTERNAL_OES, textures[0]));
-  GL(glEGLImageTargetTexture2DOES(GL_TEXTURE_EXTERNAL_OES, src_img));
+  GL(image_target_texture_2d_oes(GL_TEXTURE_EXTERNAL_OES, src_img));
 
   // set output texture
   // clang-format off
@@ -213,9 +254,9 @@ bool ConvertAccelerator::nv12_to_rgb8_opengles(int in_fd, int out_fd, int width,
     EGL_NONE
   };
   // clang-format on
-  auto out_img = eglCreateImageKHR(display_, context_, EGL_LINUX_DMA_BUF_EXT, NULL, out_attribs);
+  auto out_img = create_image_khr(display_, context_, EGL_LINUX_DMA_BUF_EXT, NULL, out_attribs);
   GL(glBindTexture(GL_TEXTURE_EXTERNAL_OES, textures[1]));
-  GL(glEGLImageTargetTexture2DOES(GL_TEXTURE_EXTERNAL_OES, out_img));
+  GL(image_target_texture_2d_oes(GL_TEXTURE_EXTERNAL_OES, out_img));
 
   // bind output texture to framebuffer color attachment
   GL(glBindFramebuffer(GL_FRAMEBUFFER, framebuffer));
@@ -259,8 +300,8 @@ bool ConvertAccelerator::nv12_to_rgb8_opengles(int in_fd, int out_fd, int width,
   GL(glDeleteFramebuffers(1, &framebuffer));
   GL(glDeleteTextures(2, textures));
 
-  GL(eglDestroyImageKHR(display_, src_img));
-  GL(eglDestroyImageKHR(display_, out_img));
+  GL(destroy_image_khr(display_, src_img));
+  GL(destroy_image_khr(display_, out_img));
 
   return true;
 }
@@ -323,9 +364,9 @@ bool ConvertAccelerator::rgb8_to_nv12_opengles(int in_fd, int out_fd, int width,
     EGL_NONE
   };
   // clang-format on
-  auto src_img = eglCreateImageKHR(display_, context_, EGL_LINUX_DMA_BUF_EXT, NULL, in_attribs);
+  auto src_img = create_image_khr(display_, context_, EGL_LINUX_DMA_BUF_EXT, NULL, in_attribs);
   GL(glBindTexture(GL_TEXTURE_EXTERNAL_OES, textures[0]));
-  GL(glEGLImageTargetTexture2DOES(GL_TEXTURE_EXTERNAL_OES, src_img));
+  GL(image_target_texture_2d_oes(GL_TEXTURE_EXTERNAL_OES, src_img));
 
   // set output texture
   // clang-format off
@@ -341,9 +382,9 @@ bool ConvertAccelerator::rgb8_to_nv12_opengles(int in_fd, int out_fd, int width,
     EGL_NONE
   };
   // clang-format on
-  auto out_img = eglCreateImageKHR(display_, context_, EGL_LINUX_DMA_BUF_EXT, NULL, out_attribs);
+  auto out_img = create_image_khr(display_, context_, EGL_LINUX_DMA_BUF_EXT, NULL, out_attribs);
   GL(glBindTexture(GL_TEXTURE_EXTERNAL_OES, textures[1]));
-  GL(glEGLImageTargetTexture2DOES(GL_TEXTURE_EXTERNAL_OES, out_img));
+  GL(image_target_texture_2d_oes(GL_TEXTURE_EXTERNAL_OES, out_img));
 
   // bind output texture to framebuffer color attachment
   GL(glBindFramebuffer(GL_FRAMEBUFFER, framebuffer));
@@ -387,8 +428,8 @@ bool ConvertAccelerator::rgb8_to_nv12_opengles(int in_fd, int out_fd, int width,
   GL(glDeleteFramebuffers(1, &framebuffer));
   GL(glDeleteTextures(2, textures));
 
-  GL(eglDestroyImageKHR(display_, src_img));
-  GL(eglDestroyImageKHR(display_, out_img));
+  GL(destroy_image_khr(display_, src_img));
+  GL(destroy_image_khr(display_, out_img));
 
   return true;
 }
