@@ -30,7 +30,7 @@ void check_gl_error(const char * file, int line)
         error_str = "GL_INVALID_FRAMEBUFFER_OPERATION";
         break;
       default:
-        std::cerr << "GLError: 0x" << std::hex << error << std::endl;
+        std::cerr << "GLError: 0x" << std::hex << error << std::dec << std::endl;
         break;
     }
 
@@ -56,12 +56,14 @@ bool GLProgram::set_shaders(const std::string & vshader, const std::string & fsh
   GLchar error_log[error_log_size];
 
   if (id_ == GL_NONE && (id_ = glCreateProgram()) == GL_NONE) {
-    std::cerr << "Failed to create GL program: " << std::hex << glGetError() << std::endl;
+    std::cerr << "Failed to create GL program: " << std::hex << glGetError() << std::dec
+              << std::endl;
     return false;
   }
 
   if ((vs_ = glCreateShader(GL_VERTEX_SHADER)) == 0) {
-    std::cerr << "Failed to create GL vertex shader: " << std::hex << glGetError() << std::endl;
+    std::cerr << "Failed to create GL vertex shader: " << std::hex << glGetError() << std::dec
+              << std::endl;
     return false;
   }
 
@@ -78,7 +80,8 @@ bool GLProgram::set_shaders(const std::string & vshader, const std::string & fsh
   }
 
   if ((fs_ = glCreateShader(GL_FRAGMENT_SHADER)) == 0) {
-    std::cerr << "Failed to create GL fragment shader: " << std::hex << glGetError() << std::endl;
+    std::cerr << "Failed to create GL fragment shader: " << std::hex << glGetError() << std::dec
+              << std::endl;
     return false;
   }
 
@@ -101,7 +104,7 @@ bool GLProgram::set_shaders(const std::string & vshader, const std::string & fsh
   GLint linked = GL_NONE;
   GL(glGetProgramiv(id_, GL_LINK_STATUS, &linked));
   if (!linked) {
-    std::cerr << "Failed to link GL program: " << std::hex << glGetError() << std::endl;
+    std::cerr << "Failed to link GL program: " << std::hex << glGetError() << std::dec << std::endl;
     return false;
   }
 

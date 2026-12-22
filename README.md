@@ -4,9 +4,6 @@
   </p>
   <p>Performs conversion between NV12 and RGB888 formats</p>
 
-  <a href="https://ubuntu.com/download/qualcomm-iot" target="_blank"><img src="https://img.shields.io/badge/Qualcomm%20Ubuntu-E95420?style=for-the-badge&logo=ubuntu&logoColor=white" alt="Qualcomm Ubuntu"></a>
-  <a href="https://docs.ros.org/en/jazzy/" target="_blank"><img src="https://img.shields.io/badge/ROS%20Jazzy-1c428a?style=for-the-badge&logo=ros&logoColor=white" alt="Jazzy"></a>
-
 </div>
 
 > [!NOTE]
@@ -29,25 +26,21 @@ The `qrb-ros-color-space-convert` sample application implements the following:
   <img src="./docs/assets/architecture.png" alt="architecture">
 </div>
 
-
 - The [`qrb_ros_color_space_convert`](https://github.com/qualcomm-qrb-ros/qrb_ros_color_space_convert) is a ROS2 package that includes two modules: nv12_to_rgb8 and rgb8_to_nv12. You can configure the conversion direction via parameter settings, enabling flexible bidirectional color space conversion.
-
 - The [`qrb_colorspace_convert_lib`](https://github.com/qualcomm-qrb-ros/qrb_ros_color_space_convert/tree/main/qrb_colorspace_convert_lib) leverages the OpenGLES API to accelerate color space conversion using GPU.
-
 - The [`qrb_ros_transport`](https://github.com/qualcomm-qrb-ros/qrb_ros_transport) is a ROS 2 package, it supports zero-copy image transport with Linux DMA buffer and implements ROS type adaption, make it compatible with both intra- and inter-process communication.
-
 
 ## 🔎 Table of Contents
 
-  * [APIs](#-apis)
-  * [Supported Targets](#-supported-targets)
-  * [Installation](#-installation)
-  * [Usage](#-usage)
-  * [Build from Source](#-build-from-source)
-  * [Contributing](#-contributing)
-  * [Contributors](#%EF%B8%8F-contributors-optional)
-  * [FAQs](#-faqs-optional)
-  * [License](#-license)
+* [APIs](#-apis)
+* [Supported Targets](#-supported-targets)
+* [Installation](#-installation)
+* [Usage](#-usage)
+* [Build from Source](#-build-from-source)
+* [Contributing](#-contributing)
+* [Contributors](#%EF%B8%8F-contributors-optional)
+* [FAQs](#-faqs-optional)
+* [License](#-license)
 
 ## ⚓ APIs
 
@@ -60,7 +53,7 @@ The `qrb-ros-color-space-convert` sample application implements the following:
     <th>Interface</th>
     <th>Name</th>
     <th>Type</th>
-    <td>Description</td>
+    <th>Description</th>
   </tr>
   <tr>
     <td>Subscriber</td>
@@ -82,8 +75,8 @@ The `qrb-ros-color-space-convert` sample application implements the following:
   <tr>
     <th>Name</th>
     <th>Type</th>
-    <th>Description</td>
-    <th>Default Value</td>
+    <th>Description</th>
+    <th>Default Value</th>
   </tr>
   <tr>
     <td>conversion_type</td>
@@ -97,9 +90,7 @@ The `qrb-ros-color-space-convert` sample application implements the following:
     <td>Enable or disable latency FPS test</td>
     <td>true</td>
   </tr>
-
 </table>
-
 
 ### 🔹 `qrb_colorspace_convert_lib` APIs
 
@@ -136,8 +127,6 @@ The `qrb-ros-color-space-convert` sample application implements the following:
 
 </details>
 
-
-
 ## 🎯 Supported targets
 
 <table >
@@ -156,14 +145,14 @@ The `qrb-ros-color-space-convert` sample application implements the following:
 ## ✨ Installation
 
 > [!IMPORTANT]
-> **PREREQUISITES**: The following steps need to be run on **Qualcomm Ubuntu** and **ROS Jazzy**.<br>
+> **PREREQUISITES**: The following steps need to be run on **Qualcomm Ubuntu** and **ROS Jazzy**.
+>
 > - **Qualcomm Ubuntu**:
-> Reference [Install Ubuntu on Qualcomm IoT Platforms](https://ubuntu.com/download/qualcomm-iot) to install Ubuntu<br>
+>   Reference [Install Ubuntu on Qualcomm IoT Platforms](https://ubuntu.com/download/qualcomm-iot) to install Ubuntu
 >   - GPU backend only support on Ubuntu Server, Ubuntu Desktop is not supported because Weston is not available
 >   - CPU backend support on both Ubuntu Server and Ubuntu Desktop
-> - **ROS Jazzy**: [Install ROS Jazzy](https://docs.ros.org/en/jazzy/index.html) to setup environment. <br>
-> - For Qualcomm Linux, please check out the [Qualcomm Intelligent Robotics Product SDK](https://docs.qualcomm.com/bundle/publicresource/topics/80-70018-265/introduction_1.html?vproduct=1601111740013072&version=1.4&facet=Qualcomm%20Intelligent%20Robotics%20Product%20(QIRP)%20SDK) documents.
-
+> - **ROS Jazzy**: [Install ROS Jazzy](https://docs.ros.org/en/jazzy/index.html) to setup environment.
+> - For Qualcomm Linux, please check out the [Qualcomm Intelligent Robotics Product SDK](<https://docs.qualcomm.com/bundle/publicresource/topics/80-70018-265/introduction_1.html?vproduct=1601111740013072&version=1.4&facet=Qualcomm%20Intelligent%20Robotics%20Product%20(QIRP)%20SDK>) documents.
 
 Add Qualcomm IOT PPA for Ubuntu:
 
@@ -180,18 +169,21 @@ sudo apt install ros-jazzy-qrb-ros-colorspace-convert
 ```
 
 Confirm the EGL environment. Please confirm render exist in group, before test, if not, please follow below commands to set:
+
 ```bash
 sudo usermod -aG render ubuntu
 reboot device and set below environment:
 export XDG_RUNTIME_DIR=/run/user/1000 && export WAYLAND_DISPLAY=wayland-1
 ```
+
 validation EGL environment with command: "weston-simple-egl".
 
-
 ## 🚀 Usage
+
 You need to develop two ROS 2 nodes:
- - **Image Publisher Node**: This node is responsible for publishing image data to a ROS topic. It serves as the source of input images for the color space conversion process.
- - **Subscriber Node for `qrb_ros_color_space_convert` Output**: This node subscribes to the output topic of the `qrb_ros_color_space_convert` package. It processes the converted image data—either from NV12 to RGB8 or vice versa—based on the selected conversion mode.
+
+- **Image Publisher Node**: This node is responsible for publishing image data to a ROS topic. It serves as the source of input images for the color space conversion process.
+- **Subscriber Node for `qrb_ros_color_space_convert` Output**: This node subscribes to the output topic of the `qrb_ros_color_space_convert` package. It processes the converted image data—either from NV12 to RGB8 or vice versa—based on the selected conversion mode.
 
 ### Launch qrb_ros_color_space_convert node
 
@@ -250,8 +242,6 @@ The output for these commands:
 
 </details>
 
-
-
 Use the following command to confirm the color space conversion Result.
 
 ```bash
@@ -278,11 +268,10 @@ sudo apt install weston
 sudo apt install weston-autostart # reboot is required for Weston to start automatically
 ```
 
-
 </details>
 
-
 ### Download the source code and build with colcon
+
 ```bash
 source /opt/ros/jazzy/setup.bash
 git clone https://github.com/qualcomm-qrb-ros/qrb_ros_color_space_convert.git
@@ -292,6 +281,7 @@ colcon build --cmake-args -DUSE_OPENCV_BACKEND=OFF
 ```
 
 ### Run and debug
+
 ```bash
 source install/setup.bash
 
@@ -302,10 +292,9 @@ ros2 launch qrb_ros_colorspace_convert colorspace_convert.launch.py 'conversion_
 ros2 launch qrb_ros_colorspace_convert colorspace_convert.launch.py 'conversion_type:=rgb8_to_nv12' 'latency_fps_test:=False'
 ```
 
-
 ## 🤝 Contributing
 
-We love community contributions! Get started by reading our [CONTRIBUTING.md](CONTRIBUTING.md).  
+We love community contributions! Get started by reading our [CONTRIBUTING.md](CONTRIBUTING.md).
 Feel free to create an issue for bug reports, feature requests, or any discussion 💡.
 
 ## ❤️ Contributors
