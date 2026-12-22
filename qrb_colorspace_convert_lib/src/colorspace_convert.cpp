@@ -432,11 +432,17 @@ size_t required_size(uint32_t fourcc, int width, int height)
 
 bool check_dmabuf_size(int fd, uint32_t fourcc, int width, int height, const char * what)
 {
-  off_t actual = lseek(fd, 0, SEEK_END);
-  if (actual < 0) {
+  // The fd's file offset is shared with every dup() of it, so restore the caller's offset instead of
+  // assuming it was 0.
+  off_t saved = lseek(fd, 0, SEEK_CUR);
+  if (saved < 0) {
     return true;  // not seekable: cannot verify, let the import report real errors
   }
-  lseek(fd, 0, SEEK_SET);
+  off_t actual = lseek(fd, 0, SEEK_END);
+  lseek(fd, saved, SEEK_SET);
+  if (actual < 0) {
+    return true;
+  }
   size_t need = required_size(fourcc, width, height);
   if (static_cast<size_t>(actual) < need) {
     std::cerr << what << " dmabuf too small: " << actual << " bytes, need at least " << need
@@ -791,6 +797,15 @@ bool ConvertAccelerator::egl_deinit()
       }
       nv12_to_rgb8_program_.reset();
       rgb8_to_nv12_program_.reset();
+    } else {
+      // No context, so the textures cannot be deleted, but eglDestroyImageKHR needs only the
+      // display. Destroy the images here so they are not leaked when the cache is cleared.
+      for (auto & img : image_cache_) {
+        if (img.image != EGL_NO_IMAGE_KHR) {
+          p_egl_destroy_image(display_, img.image);
+          img.image = EGL_NO_IMAGE_KHR;
+        }
+      }
     }
     image_cache_.clear();
     framebuffer_ = GL_NONE;
