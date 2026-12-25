@@ -5,12 +5,13 @@
   <p>Performs conversion between NV12 and RGB888 formats</p>
 
   <a href="https://ubuntu.com/download/qualcomm-iot" target="_blank"><img src="https://img.shields.io/badge/Qualcomm%20Ubuntu-E95420?style=for-the-badge&logo=ubuntu&logoColor=white" alt="Qualcomm Ubuntu"></a>
-  <a href="https://docs.ros.org/en/jazzy/" target="_blank"><img src="https://img.shields.io/badge/ROS%20Jazzy-1c428a?style=for-the-badge&logo=ros&logoColor=white" alt="Jazzy"></a>
+  <a href="https://docs.ros.org/en/lyrical/" target="_blank"><img src="https://img.shields.io/badge/ROS%20Lyrical-1c428a?style=for-the-badge&logo=ros&logoColor=white" alt="Lyrical"></a>
 
 </div>
 
 > [!NOTE]
-> This repository is currently migrating to ROS 2 Lyrical. Documentation may still reference Jazzy, and some features may not be fully supported yet.
+> This repository targets ROS 2 Lyrical.
+> Building requires CMake 3.20+ and a compiler with C17 / C++20 support (the default on Lyrical).
 
 ---
 
@@ -156,12 +157,12 @@ The `qrb-ros-color-space-convert` sample application implements the following:
 ## ✨ Installation
 
 > [!IMPORTANT]
-> **PREREQUISITES**: The following steps need to be run on **Qualcomm Ubuntu** and **ROS Jazzy**.<br>
+> **PREREQUISITES**: The following steps need to be run on **Qualcomm Ubuntu** and **ROS Lyrical**.<br>
 > - **Qualcomm Ubuntu**:
 > Reference [Install Ubuntu on Qualcomm IoT Platforms](https://ubuntu.com/download/qualcomm-iot) to install Ubuntu<br>
 >   - GPU backend only support on Ubuntu Server, Ubuntu Desktop is not supported because Weston is not available
 >   - CPU backend support on both Ubuntu Server and Ubuntu Desktop
-> - **ROS Jazzy**: [Install ROS Jazzy](https://docs.ros.org/en/jazzy/index.html) to setup environment. <br>
+> - **ROS Lyrical**: [Install ROS Lyrical](https://docs.ros.org/en/lyrical/index.html) to setup environment. <br>
 > - For Qualcomm Linux, please check out the [Qualcomm Intelligent Robotics Product SDK](https://docs.qualcomm.com/bundle/publicresource/topics/80-70018-265/introduction_1.html?vproduct=1601111740013072&version=1.4&facet=Qualcomm%20Intelligent%20Robotics%20Product%20(QIRP)%20SDK) documents.
 
 
@@ -176,7 +177,7 @@ sudo apt update
 Install Debian package:
 
 ```bash
-sudo apt install ros-jazzy-qrb-ros-colorspace-convert
+sudo apt install ros-lyrical-qrb-ros-colorspace-convert
 ```
 
 Confirm the EGL environment. Please confirm render exist in group, before test, if not, please follow below commands to set:
@@ -196,7 +197,7 @@ You need to develop two ROS 2 nodes:
 ### Launch qrb_ros_color_space_convert node
 
 ```bash
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/lyrical/setup.bash
 
 # convert color space from NV12 to RGB888
 ros2 launch qrb_ros_colorspace_convert colorspace_convert.launch.py 'conversion_type:=nv12_to_rgb8' 'latency_fps_test:=False'
@@ -269,10 +270,10 @@ ros2 topic echo /image | grep "encoding"
 <summary><b>GPU backend</b></summary>
 
 ```bash
-sudo apt install ros-jazzy-qrb-ros-transport-image-type
-sudo apt install ros-jazzy-qrb-ros-transport-point-cloud2-type
-sudo apt install ros-jazzy-qrb-ros-transport-imu-type
-sudo apt install ros-jazzy-pcl-conversions
+sudo apt install ros-lyrical-qrb-ros-transport-image-type
+sudo apt install ros-lyrical-qrb-ros-transport-point-cloud2-type
+sudo apt install ros-lyrical-qrb-ros-transport-imu-type
+sudo apt install ros-lyrical-pcl-conversions
 sudo apt install qcom-adreno-dev
 sudo apt install weston
 sudo apt install weston-autostart # reboot is required for Weston to start automatically
@@ -284,7 +285,7 @@ sudo apt install weston-autostart # reboot is required for Weston to start autom
 
 ### Download the source code and build with colcon
 ```bash
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/lyrical/setup.bash
 git clone https://github.com/qualcomm-qrb-ros/qrb_ros_color_space_convert.git
 
 # GPU backend
